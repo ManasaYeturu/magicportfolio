@@ -1,3 +1,4 @@
+import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "../config/env.js";
 
 export interface EmailMessage {
@@ -24,7 +25,27 @@ export function clearTestOutbox(): void {
   testOutbox.length = 0;
 }
 
-class DevAndTestMailer implements Mailer {
+let cachedTransporter: Transporter | null = null;
+
+function getSmtpTransporter(): Transporter | null {
+  if (!env.smtpHost || !env.smtpUser || !env.smtpPass) {
+    return null;
+  }
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      host: env.smtpHost,
+      port: env.smtpPort,
+      secure: env.smtpSecure,
+      auth: {
+        user: env.smtpUser,
+        pass: env.smtpPass,
+      },
+    });
+  }
+  return cachedTransporter;
+}
+
+class AppMailer implements Mailer {
   private buildVerificationUrl(token: string): string {
     const url = new URL("/verify-email", env.appUrl);
     url.searchParams.set("token", token);
@@ -37,9 +58,20 @@ class DevAndTestMailer implements Mailer {
     return url.toString();
   }
 
-  private dispatch(message: EmailMessage): void {
+  private async dispatch(message: EmailMessage): Promise<void> {
     if (env.nodeEnv === "test") {
       testOutbox.push(message);
+      return;
+    }
+
+    const transporter = getSmtpTransporter();
+    if (transporter) {
+      await transporter.sendMail({
+        from: env.emailFrom,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+      });
       return;
     }
 
@@ -50,18 +82,17 @@ class DevAndTestMailer implements Mailer {
       return;
     }
 
-    // Production SMTP/API provider will be wired in Phase 9.
     console.warn(
-      `[MagicPortfolio Mailer] Production email provider not configured; skipped ${message.kind} email to ${message.to}`
+      `[MagicPortfolio Mailer] SMTP not configured; skipped ${message.kind} email to ${message.to}`
     );
   }
 
   async sendVerificationEmail(to: string, token: string): Promise<void> {
     const url = this.buildVerificationUrl(token);
-    this.dispatch({
+    await this.dispatch({
       to,
       subject: "Verify your MagicPortfolio email address",
-      text: `Verify your email by opening: ${url}`,
+      text: `Welcome to MagicPortfolio!\n\nVerify your email by opening this link:\n${url}\n\nThis link expires in 24 hours.`,
       url,
       token,
       kind: "verification",
@@ -70,10 +101,10 @@ class DevAndTestMailer implements Mailer {
 
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
     const url = this.buildResetUrl(token);
-    this.dispatch({
+    await this.dispatch({
       to,
       subject: "Reset your MagicPortfolio password",
-      text: `Reset your password by opening: ${url}`,
+      text: `Reset your MagicPortfolio password by opening this link:\n${url}\n\nThis link expires in 1 hour. If you did not request this, you can ignore this email.`,
       url,
       token,
       kind: "password_reset",
@@ -81,4 +112,4 @@ class DevAndTestMailer implements Mailer {
   }
 }
 
-export const mailer: Mailer = new DevAndTestMailer();
+export const mailer: Mailer = new AppMailer();

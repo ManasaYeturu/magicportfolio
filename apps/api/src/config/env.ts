@@ -39,6 +39,15 @@ const EnvironmentSchema = z.object({
     )
     .default("https://api.openai.com/v1"),
   AI_MODEL: z.string().trim().min(1).max(100).default("gpt-4o-mini"),
+  SMTP_HOST: z.string().trim().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  SMTP_USER: z.string().trim().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().trim().min(1).optional(),
 });
 
 const parsed = EnvironmentSchema.safeParse(process.env);
@@ -62,6 +71,15 @@ export const env = {
   aiApiKey: parsed.data.AI_API_KEY,
   aiBaseUrl: parsed.data.AI_BASE_URL,
   aiModel: parsed.data.AI_MODEL,
+  smtpHost: parsed.data.SMTP_HOST,
+  smtpPort: parsed.data.SMTP_PORT,
+  smtpSecure: parsed.data.SMTP_SECURE,
+  smtpUser: parsed.data.SMTP_USER,
+  smtpPass: parsed.data.SMTP_PASS,
+  emailFrom:
+    parsed.data.EMAIL_FROM ??
+    parsed.data.SMTP_USER ??
+    "MagicPortfolio <no-reply@magicportfolio.local>",
 };
 
 export function isAllowedWebOrigin(origin: string | undefined): boolean {

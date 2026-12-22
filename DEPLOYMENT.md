@@ -17,6 +17,14 @@ SESSION_TTL_DAYS=7
 AI_API_KEY=
 AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
+
+# Optional SMTP Mailer (e.g. Gmail App Password)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-16-char-app-password
+EMAIL_FROM=MagicPortfolio <your-email@gmail.com>
 ```
 
 Generate a strong `CSRF_SECRET`:
