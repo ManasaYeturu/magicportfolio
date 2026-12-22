@@ -19,6 +19,9 @@ import { AppError } from "./utils/errors.js";
 export function createApiApp() {
   const app = express();
   app.disable("x-powered-by");
+  if (env.isProduction) {
+    app.set("trust proxy", 1);
+  }
   app.use(
     helmet({
       contentSecurityPolicy: env.isProduction ? undefined : false,

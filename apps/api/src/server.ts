@@ -25,8 +25,10 @@ async function startServer() {
     }
   );
 
-  const server = app.listen(env.apiPort, "127.0.0.1", () => {
-    console.log(`MagicPortfolio API listening on http://127.0.0.1:${env.apiPort}`);
+  const host =
+    env.isProduction || Boolean(process.env.RENDER) ? "0.0.0.0" : "127.0.0.1";
+  const server = app.listen(env.apiPort, host, () => {
+    console.log(`MagicPortfolio API listening on http://${host}:${env.apiPort}`);
   });
 
   const shutdown = () => {

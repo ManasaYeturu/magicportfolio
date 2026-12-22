@@ -11,6 +11,7 @@ dotenv.config();
 const EnvironmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  PORT: z.coerce.number().int().min(1).max(65535).optional(),
   WEB_ORIGIN: z
     .string()
     .url()
@@ -51,7 +52,7 @@ if (!parsed.success) {
 
 export const env = {
   nodeEnv: parsed.data.NODE_ENV,
-  apiPort: parsed.data.API_PORT,
+  apiPort: parsed.data.PORT ?? parsed.data.API_PORT,
   webOrigin: parsed.data.WEB_ORIGIN,
   appUrl: parsed.data.APP_URL ?? parsed.data.WEB_ORIGIN,
   databaseUrl: parsed.data.DATABASE_URL,
