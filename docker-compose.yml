@@ -1,0 +1,22 @@
+name: magicportfolio-phase1
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: magicportfolio_dev
+      POSTGRES_USER: magicportfolio_dev
+      POSTGRES_PASSWORD: magicportfolio_local_dev
+    ports:
+      - "55432:5432"
+    volumes:
+      - magicportfolio_phase1_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U magicportfolio_dev -d magicportfolio_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  magicportfolio_phase1_pgdata:
+    name: magicportfolio_phase1_pgdata

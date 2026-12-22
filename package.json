@@ -1,0 +1,33 @@
+{
+  "name": "magicportfolio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n WEB,API -c blue,green \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "npm run dev -w @magicportfolio/web",
+    "dev:api": "npm run build -w @magicportfolio/contracts && npm run dev -w @magicportfolio/api",
+    "build": "npm run build -w @magicportfolio/contracts && npm run build:web && npm run build:api",
+    "build:web": "npm run build:client -w @magicportfolio/web && npm run build:server -w @magicportfolio/web",
+    "build:api": "npm run build -w @magicportfolio/api",
+    "typecheck": "npm run build -w @magicportfolio/contracts && npm run typecheck -w @magicportfolio/web && npm run typecheck -w @magicportfolio/api",
+    "test": "npm run build -w @magicportfolio/contracts && npm run test -w @magicportfolio/web && npm run test -w @magicportfolio/api",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev --name initial",
+    "db:status": "prisma migrate status"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "^6.19.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

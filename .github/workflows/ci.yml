@@ -1,0 +1,49 @@
+name: MagicPortfolio CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: magicportfolio_test
+          POSTGRES_USER: magicportfolio_dev
+          POSTGRES_PASSWORD: magicportfolio_local_dev
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U magicportfolio_dev -d magicportfolio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      API_PORT: 4000
+      WEB_ORIGIN: http://localhost:5175
+      DATABASE_URL: postgresql://magicportfolio_dev:magicportfolio_local_dev@localhost:55432/magicportfolio_test?schema=public
+      TEST_DATABASE_URL: postgresql://magicportfolio_dev:magicportfolio_local_dev@localhost:55432/magicportfolio_test?schema=public
+      CSRF_SECRET: ci-test-csrf-secret-with-at-least-thirty-two-characters
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:validate
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
